@@ -1,0 +1,39 @@
+name: Rust CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  rust-checks:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Format, Lint, Test and Build
+        shell: bash
+        run: |
+          set -e
+          shopt -s nullglob
+
+          for manifest in week*/Cargo.toml; do
+            project="${manifest%/Cargo.toml}"
+
+            echo "Checking $project"
+
+            (
+              cd "$project"
+
+              cargo fmt --check
+              cargo clippy -- -D warnings
+              cargo test
+              cargo build
+            )
+          done
